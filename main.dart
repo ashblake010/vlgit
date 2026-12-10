@@ -538,7 +538,7 @@ class HomePage extends StatelessWidget {
               ),
         const SizedBox(height: 12),
         Container(
-                  Material(
+                          Material(
           color: panel,
           borderRadius: BorderRadius.circular(19),
           child: InkWell(
@@ -570,6 +570,21 @@ class HomePage extends StatelessWidget {
                               color: muted, fontSize: 11),
                         ),
                       ],
+                    ),
+                  ),
+                  Icon(
+                    today.isEmpty
+                        ? Icons.lock_clock_rounded
+                        : Icons.download_rounded,
+                    color: today.isEmpty ? muted : lilac,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+                    ],
                     ),
                   ),
                   Icon(
