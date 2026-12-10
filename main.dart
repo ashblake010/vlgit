@@ -290,6 +290,104 @@ class HomePage extends StatelessWidget {
   final ClipStore store;
   final VoidCallback onCapture;
   final VoidCallback onChanged;
+    Future<void> _createDailyVideo(
+      BuildContext context, List<ClipItem> today) async {
+    if (today.isEmpty) return;
+
+    final List<ClipItem> ordered = today.reversed.toList();
+    final DateTime day = DateTime.now();
+    final String dateKey =
+        '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+
+    final Directory documents = await getApplicationDocumentsDirectory();
+    final Directory exports = Directory('${documents.path}/vlgit_exports');
+    await exports.create(recursive: true);
+    final String outputPath = '${exports.path}/vlgit_$dateKey.mp4';
+
+    double progress = 0;
+    StateSetter? updateDialog;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) => StatefulBuilder(
+        builder: (BuildContext dialogContext, StateSetter setDialogState) {
+          updateDialog = setDialogState;
+          return AlertDialog(
+            backgroundColor: panel,
+            title: const Text('Making your daily video',
+                style: TextStyle(color: cream, fontSize: 17)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const Text('Putting today’s moments together…',
+                    style: TextStyle(color: muted, fontSize: 12)),
+                const SizedBox(height: 18),
+                LinearProgressIndicator(value: progress, color: lilac),
+                const SizedBox(height: 8),
+                Text('${(progress * 100).round()}%',
+                    style: const TextStyle(color: muted, fontSize: 11)),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    try {
+      final VideoEditorBuilder editor =
+          VideoEditorBuilder(videoPath: ordered.first.path);
+
+      if (ordered.length > 1) {
+        editor.merge(
+          otherVideoPaths:
+              ordered.skip(1).map((ClipItem clip) => clip.path).toList(),
+        );
+      } else {
+        editor.compress(resolution: VideoResolution.p720);
+      }
+
+      final String? exportedPath = await editor.export(
+        outputPath: outputPath,
+        onProgress: (double value) {
+          progress = value.clamp(0.0, 1.0);
+          updateDialog?.call(() {});
+        },
+      );
+
+      final String finalPath = exportedPath ?? outputPath;
+      if (!await File(finalPath).exists()) {
+        throw Exception('The video export did not create a file.');
+      }
+
+      await SaverGallery.saveFile(
+        filePath: finalPath,
+        skipIfExists: false,
+        fileName: 'vlgit_$dateKey.mp4',
+        albumPath: 'vlgit',
+      );
+
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Your daily video was saved to the Gallery.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not create the daily video: $error'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+    }
 
   @override
   Widget build(BuildContext context) {
