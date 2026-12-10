@@ -538,11 +538,53 @@ class HomePage extends StatelessWidget {
               ),
         const SizedBox(height: 12),
         Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: panel,
+                  Material(
+          color: panel,
+          borderRadius: BorderRadius.circular(19),
+          child: InkWell(
             borderRadius: BorderRadius.circular(19),
+            onTap: today.isEmpty
+                ? null
+                : () => _createDailyVideo(context, today),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.movie_filter_outlined,
+                      color: peach, size: 23),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const Text('Create today’s mini-vlog',
+                            style: TextStyle(
+                                color: cream,
+                                fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 3),
+                        Text(
+                          today.isEmpty
+                              ? 'Save a moment first to make your daily video.'
+                              : 'Combine ${today.length} clips and save to Gallery.',
+                          style: const TextStyle(
+                              color: muted, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    today.isEmpty
+                        ? Icons.lock_clock_rounded
+                        : Icons.download_rounded,
+                    color: today.isEmpty ? muted : lilac,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
           ),
+        ),
+        ),
           child: const Row(
             children: <Widget>[
               Icon(Icons.movie_filter_outlined, color: peach, size: 21),
