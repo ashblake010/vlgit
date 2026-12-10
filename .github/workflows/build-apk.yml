@@ -43,6 +43,43 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Patch easy_video_editor merge for newer Media3
+        run: |
+          python3 - <<'PY'
+          import glob, os, sys
+          root = os.environ.get('PUB_CACHE') or os.path.expanduser('~/.pub-cache')
+          files = glob.glob(root + '/hosted/pub.dev/easy_video_editor-*/android/src/main/kotlin/**/VideoUtils.kt', recursive=True)
+          if not files:
+              sys.exit('VideoUtils.kt not found in pub cache')
+          helper = """
+
+          private fun buildMergeSequence(items: List<EditedMediaItem>): EditedMediaItemSequence {
+              return try {
+                  EditedMediaItemSequence::class.java
+                      .getConstructor(List::class.java)
+                      .newInstance(items)
+              } catch (e: NoSuchMethodException) {
+                  val builderClass = Class.forName("androidx.media3.transformer.EditedMediaItemSequence\\$Builder")
+                  val builder = builderClass.getConstructor(List::class.java).newInstance(items)
+                  builderClass.getMethod("build").invoke(builder) as EditedMediaItemSequence
+              }
+          }
+          """
+          import textwrap
+          helper = textwrap.dedent(helper)
+          for f in files:
+              src = open(f, encoding='utf-8').read()
+              if 'buildMergeSequence' in src:
+                  continue
+              old = 'EditedMediaItemSequence(editedMediaItems)'
+              if old not in src:
+                  sys.exit('merge call not found in ' + f)
+              src = src.replace(old, 'buildMergeSequence(editedMediaItems)')
+              src += helper
+              open(f, 'w', encoding='utf-8').write(src)
+              print('patched', f)
+          PY
+
       - name: Build APK
         run: flutter build apk --release --no-shrink
 
